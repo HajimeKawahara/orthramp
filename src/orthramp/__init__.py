@@ -8,6 +8,7 @@ from .core import (
     orthramp_compare,
     orthramp_gaussian,
 )
+from .projection import factorize, fixed_distance
 from .windows import select_orthramp_windows
 
 __all__ = [
@@ -18,4 +19,6 @@ __all__ = [
     "orthramp_gaussian",
     "select_orthramp_windows",
     "normal_space_diagnostics",
+    "factorize",
+    "fixed_distance",
 ]
