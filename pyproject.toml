@@ -21,8 +21,13 @@ Repository = "https://github.com/HajimeKawahara/orthramp"
 Issues = "https://github.com/HajimeKawahara/orthramp/issues"
 Changelog = "https://github.com/HajimeKawahara/orthramp/releases"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+include-package-data = false
+packages = ["orthramp", "orthramp.mceg"]
+package-dir = {"" = "src", "orthramp.mceg" = "mceg"}
+
+[tool.setuptools.package-data]
+"orthramp.mceg" = ["index.json", "contracts/*.yaml", "evidence/*.txt", "evidence/*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

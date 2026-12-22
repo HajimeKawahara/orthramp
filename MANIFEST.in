@@ -1,2 +1,7 @@
 include examples/line_search.py
+include examples/luhman16b.py
 include tests/*.py
+include mceg/models.yaml
+include mceg/evidence/cpu-tests/start.json
+include mceg/evidence/cpu-tests/finish.json
+include tools/verify_trial.py
