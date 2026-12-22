@@ -1,0 +1,29 @@
+{
+  "capture": "complete",
+  "capture_errors": {},
+  "execution": "completed",
+  "exit_code": 0,
+  "finished_at": "2026-12-22T13:56:38.508391Z",
+  "format": "mceg-trial-finish-v2",
+  "input_check": "matched",
+  "input_issues": {},
+  "metrics": {
+    "augmented_designs": {
+      "unit": "1",
+      "value": 100.0
+    },
+    "passed": {
+      "unit": "1",
+      "value": 70.0
+    }
+  },
+  "outputs": {
+    "mceg/evidence/tests.txt": "4dd3445bb65cc086a63c13fceb23c1f8cca22b324ed8cbd4c96668fe70cac427"
+  },
+  "referenced_outputs": {
+    "mceg/evidence/tests.txt": 99
+  },
+  "start_sha256": "f8e8e2c11a0d13be8cfc109be6ced4b6a354a0dbbf3b3c9b0d69d115edcccee6",
+  "summary": "All 70 CPU tests passed. Conditional free and fixed gains and both signed Gaussian components matched independent refits of 100 augmented designs to 1e-10 absolute and relative tolerance.",
+  "trial_id": "8cd07539ab5549bb957e44c2a27d57d2"
+}

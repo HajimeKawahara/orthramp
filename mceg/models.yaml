@@ -1,0 +1,41 @@
+inventory_version: '0.1'
+scope: OrthRAMP scoring, projection and diagnostic window selection in the standalone package.
+source_roots: [src/orthramp]
+contract_roots: [mceg/contracts]
+files:
+  src/orthramp/__init__.py:
+    sha256: 6238489394df02e46d08650b21243c02adcad48c9e0e7e8c5ca2ef6d0d058bb2
+    role: support
+    note: Exports and compatibility alias.
+  src/orthramp/amplitude.py:
+    sha256: 10b29431bc1f3f31ac5dd8855daa14b15c2db30044020d3d9f66e13b8bc166e4
+    role: model
+    note: Signed gains and bounded fits.
+  src/orthramp/core.py:
+    sha256: 70a2683a62dcc72b3ba357376ffbb10ba8a652922c464633e3a204c3959f0bc0
+    role: model
+    note: SVD, conditional response and augmented Gaussian fits.
+  src/orthramp/projection.py:
+    sha256: 1cf4a80df1b8289d95419297214ce214ff57121caed0c9bae053b07839b4dafb
+    role: model
+    note: Selection, whitening, transpose and fixed distance.
+  src/orthramp/windows.py:
+    sha256: 4f1a7732be420815b55538d9581110d1ecfbd7987468a529b52558ef9eab770d
+    role: model
+    note: Greedy selection from one reference response.
+models:
+- id: orthramp.profile
+  description: Profile a common set of free modes for individual proposals and rank diagnostic windows.
+  review_pending: true
+  bindings:
+  - {path: src/orthramp/core.py, symbol: orthramp}
+  - {path: src/orthramp/core.py, symbol: orthramp_compare}
+  - {path: src/orthramp/core.py, symbol: orthramp_gaussian}
+  - {path: src/orthramp/core.py, symbol: gaussian_gain}
+  - {path: src/orthramp/core.py, symbol: condition}
+  - {path: src/orthramp/amplitude.py, symbol: evaluate_amplitude}
+  - {path: src/orthramp/projection.py, symbol: factorize}
+  - {path: src/orthramp/projection.py, symbol: fixed_distance}
+  - {path: src/orthramp/windows.py, symbol: select_orthramp_windows}
+  contracts:
+  - {path: mceg/contracts/orthramp.profile.yaml, model_id: orthramp.profile}

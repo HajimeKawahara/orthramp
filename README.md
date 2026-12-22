@@ -154,6 +154,37 @@ factor of the covariance **after** selection. The adjoint restores the
 original pixel order and fills excluded pixels with zeros. Recompute the
 projection on the union of windows if they share calibration or noise.
 
+## Reproduce the numerical checks
+
+The [MCEG record](mceg/contracts/orthramp.profile.yaml) links the equations
+to code, direct refits of 100 augmented systems and [18 Luhman 16B
+comparisons](mceg/evidence/luhman16b.csv). At 23,203 Å the 10 Å window gains
+6.05 when the NH₃ response can rescale and loses 20.50 at the predicted
+strength. The spectrum informed the candidate search. Molecular attribution
+remains open.
+
+To replay the window calculation, pass a checkout of
+[ExoJAX at 80a38f4a](https://github.com/HajimeKawahara/exojax/tree/80a38f4afe2a331cf47dc7ca7112d23a61882d61)
+to `python examples/luhman16b.py PATH_TO_EXOJAX`. It reads saved predictions
+and pixel errors, with no radiative transfer or line database download.
+
+The optional reader is pinned to the GitHub revision used for this record.
+After installing the OrthRAMP wheel built from this checkout, run
+
+```sh
+python -m pip install "mceg @ git+https://github.com/HajimeKawahara/mceg.git@3213439c891a0281f2888c3f01148f58172088a7"
+mceg explain --package orthramp
+```
+
+From the checkout, use `mceg explain --catalog mceg/index.json` or verify
+the selected files and trial against this snapshot.
+
+```sh
+mceg check mceg/contracts/orthramp.profile.yaml --assessment numerical --root .
+mceg check mceg/contracts/orthramp.profile.yaml --assessment replay --root .
+mceg trial verify 8cd07539ab5549bb957e44c2a27d57d2 --store results/trial-store --work .
+```
+
 ## Origin
 
 OrthRAMP was extracted from [ExoJAX at 80a38f4a](https://github.com/HajimeKawahara/exojax/tree/80a38f4afe2a331cf47dc7ca7112d23a61882d61)

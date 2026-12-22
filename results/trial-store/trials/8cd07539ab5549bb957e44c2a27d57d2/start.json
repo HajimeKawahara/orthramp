@@ -1,0 +1,57 @@
+{
+  "command": "PYTHONPATH=src JAX_PLATFORMS=cpu OPENBLAS_NUM_THREADS=1 python -m pytest -q > mceg/evidence/tests.txt",
+  "expected_outputs": [
+    "mceg/evidence/tests.txt"
+  ],
+  "external_inputs": {},
+  "format": "mceg-trial-start-v3",
+  "inputs": {
+    "pyproject.toml": "1336cc0d320e3bdef433d66191f465fd07eda6bae4bcd23e6fce43a284ee2a97",
+    "src/orthramp/__init__.py": "6238489394df02e46d08650b21243c02adcad48c9e0e7e8c5ca2ef6d0d058bb2",
+    "src/orthramp/amplitude.py": "10b29431bc1f3f31ac5dd8855daa14b15c2db30044020d3d9f66e13b8bc166e4",
+    "src/orthramp/core.py": "70a2683a62dcc72b3ba357376ffbb10ba8a652922c464633e3a204c3959f0bc0",
+    "src/orthramp/projection.py": "1cf4a80df1b8289d95419297214ce214ff57121caed0c9bae053b07839b4dafb",
+    "src/orthramp/windows.py": "4f1a7732be420815b55538d9581110d1ecfbd7987468a529b52558ef9eab770d",
+    "tests/conftest.py": "dff4f91cbbfd069583dc61a80dbeb2c0fef9dd72763296721ea8056e24e8334f",
+    "tests/test_amplitude.py": "45867a6f791d38550ce200192f5d5039ddb75f63734edf3df403c89f054032a9",
+    "tests/test_condition.py": "ec7462111dc0359042848b00d36f54ee96e711809c61cd42c386f1a201671baf",
+    "tests/test_core.py": "86f11b1c24bbdb48481c54db3824a643bc708a264f109a540f738b27f2788b6f",
+    "tests/test_gaussian_gain.py": "1fc10f86c935cf2fd506466e2c8a4716184b3a470b1c7e64fabe8c74b0cd282d",
+    "tests/test_profile_refits.py": "71cd47672f056aef3c00c472150c0a326b3d43cbbe6cabdd46ca25ea679f39fb",
+    "tests/test_projection.py": "7bca931613304d0a4696c3b41a60e38ac9cf0cbc9f355cc938d9f42d212e5681",
+    "tests/test_windows.py": "99e3de93b72a0ebee76bee3c5ddaf259ff0c72e72f249be609c1ed2981d69f5c"
+  },
+  "max_object_bytes": 0,
+  "referenced_inputs": {
+    "pyproject.toml": 975,
+    "src/orthramp/__init__.py": 585,
+    "src/orthramp/amplitude.py": 2373,
+    "src/orthramp/core.py": 14687,
+    "src/orthramp/projection.py": 4421,
+    "src/orthramp/windows.py": 4144,
+    "tests/conftest.py": 117,
+    "tests/test_amplitude.py": 2504,
+    "tests/test_condition.py": 3025,
+    "tests/test_core.py": 8024,
+    "tests/test_gaussian_gain.py": 2112,
+    "tests/test_profile_refits.py": 2006,
+    "tests/test_projection.py": 3035,
+    "tests/test_windows.py": 1891
+  },
+  "revision": "792e237d9f3fbacc4a71af8dd07bdea9885819de",
+  "scope": "Compare gains, information, fixed distances and adjoints with analytic examples and independent refits. Includes 100 Gaussian systems with two competitors.",
+  "settings": {
+    "absolute_tolerance": 1e-10,
+    "jax": "0.6.2",
+    "jaxlib": "0.6.2",
+    "mceg_git": "3213439c891a0281f2888c3f01148f58172088a7",
+    "numpy": "2.1.0",
+    "pytest": "8.3.3",
+    "python": "3.12.7",
+    "relative_tolerance": 1e-10,
+    "seed": 209
+  },
+  "started_at": "2026-12-22T13:56:27.891977Z",
+  "study": "orthramp.profile",
+  "trial_id": "8cd07539ab5549bb957e44c2a27d57d2"
+}

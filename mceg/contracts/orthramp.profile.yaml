@@ -1,0 +1,332 @@
+schema_version: '0.6'
+model:
+  id: orthramp.profile
+  name: Orthogonal Residual Analysis for Model Proposals
+  description: Profile free baseline modes and measure the improvement from one response at a time.
+  implementation: &implementation
+    repository: https://github.com/HajimeKawahara/orthramp
+    revision: 792e237d9f3fbacc4a71af8dd07bdea9885819de
+    entry_points:
+    - src/orthramp/core.py:orthramp
+    - src/orthramp/core.py:orthramp_compare
+    - src/orthramp/core.py:orthramp_gaussian
+    - src/orthramp/core.py:gaussian_gain
+    - src/orthramp/core.py:condition
+    - src/orthramp/amplitude.py:evaluate_amplitude
+    - src/orthramp/projection.py:factorize
+    - src/orthramp/projection.py:fixed_distance
+    - src/orthramp/windows.py:select_orthramp_windows
+assumptions:
+- statement: Predictions, residual (data minus model), Jacobian and templates share detector response, pixels and whitening. All fitted competitors have unrestricted signs.
+  evidence: [definition]
+- statement: A finite spectral difference has unit predicted amplitude. Its free scaling need not be proportional to abundance.
+  evidence: [definition]
+domains:
+- kind: numerical_evaluation
+  status: documented
+  description: Real finite inputs with positive errors or a lower Cholesky factor of the selected covariance.
+  conditions:
+  - Retain singular values above 10 times the larger design dimension times machine epsilon times the largest singular value.
+  - Apply the same relative threshold to the norm remaining after each projection. Unresolved candidates have zero gain.
+  evidence: [implementation]
+- kind: scientific_applicability
+  status: unknown
+  description: Physical attribution requires independent constraints on other absorbers, line positions and calibration.
+  conditions: []
+  evidence: [windows]
+limitations:
+- statement: Local linearization holds the response, mask and covariance fixed. Changing them requires a new calculation.
+  evidence: [definition]
+- statement: The Gaussian objective includes prior rows. Window selection is greedy. Screening multiple proposals on one spectrum does not calibrate detection significance.
+  evidence: [implementation, windows]
+
+subjects:
+- id: source
+  implementation: *implementation
+  selected_files:
+    pyproject.toml: 1336cc0d320e3bdef433d66191f465fd07eda6bae4bcd23e6fce43a284ee2a97
+    src/orthramp/__init__.py: 6238489394df02e46d08650b21243c02adcad48c9e0e7e8c5ca2ef6d0d058bb2
+    src/orthramp/amplitude.py: 10b29431bc1f3f31ac5dd8855daa14b15c2db30044020d3d9f66e13b8bc166e4
+    src/orthramp/core.py: 70a2683a62dcc72b3ba357376ffbb10ba8a652922c464633e3a204c3959f0bc0
+    src/orthramp/projection.py: 1cf4a80df1b8289d95419297214ce214ff57121caed0c9bae053b07839b4dafb
+    src/orthramp/windows.py: 4f1a7732be420815b55538d9581110d1ecfbd7987468a529b52558ef9eab770d
+    tests/conftest.py: dff4f91cbbfd069583dc61a80dbeb2c0fef9dd72763296721ea8056e24e8334f
+    tests/test_amplitude.py: 45867a6f791d38550ce200192f5d5039ddb75f63734edf3df403c89f054032a9
+    tests/test_condition.py: ec7462111dc0359042848b00d36f54ee96e711809c61cd42c386f1a201671baf
+    tests/test_core.py: 86f11b1c24bbdb48481c54db3824a643bc708a264f109a540f738b27f2788b6f
+    tests/test_gaussian_gain.py: 1fc10f86c935cf2fd506466e2c8a4716184b3a470b1c7e64fabe8c74b0cd282d
+    tests/test_profile_refits.py: 71cd47672f056aef3c00c472150c0a326b3d43cbbe6cabdd46ca25ea679f39fb
+    tests/test_projection.py: 7bca931613304d0a4696c3b41a60e38ac9cf0cbc9f355cc938d9f42d212e5681
+    tests/test_windows.py: 99e3de93b72a0ebee76bee3c5ddaf259ff0c72e72f249be609c1ed2981d69f5c
+    examples/luhman16b.py: b0d4cb4f8f7303dfb47f143eecc2166dbd6dff88a593b943963b4ca413ddafa3
+contexts:
+- id: cpu
+  scope: CPU tests of the JAX kernels and NumPy window selector.
+  settings:
+    python: 3.12.7
+    numpy: 2.1.0
+    jax: 0.6.2
+    jaxlib: 0.6.2
+    pytest: 8.3.3
+    mceg_git: 3213439c891a0281f2888c3f01148f58172088a7
+    random_refits: 100
+    seed: 209
+    rtol: 1.0e-10
+    atol: 1.0e-10
+- id: crires
+  scope: Reuse the archived Luhman 16B fluxes and two pairs of training fits on identical pixels.
+  settings:
+    candidates: HF and NH3 separately, with HF already in the NH3 baseline
+    noise: diagonal reported pixel errors
+    baseline: multiplicative quadratic continuum, then one free local velocity derivative
+    selection: three disjoint 10 Angstrom windows per gas chosen by projected response power
+    holdout: all three windows and their 3 Angstrom margins excluded together for each gas
+    evaluation: widths of 8, 10 and 12 Angstrom at fixed centers and training fits
+    amplitude: dimensionless scale of extended minus baseline flux, fixed at one or free over both signs
+    precision: CPU float64
+    exojax_git: 80a38f4afe2a331cf47dc7ca7112d23a61882d61
+    spectrum_sha256: 838006cc0d8376eae24c6e8be8efd9eccf0292d5e9a7cf87ef360a1d707d0616
+    predictions_sha256: a8749261c888d73c703f20c494bb7e7a6953cea79b8b427f8df2f6366a935df1
+    reference_gains_sha256: b436151577f36574f70c600f85bb2c1b6de0e52c3b7a0918b936328396292841
+
+equations:
+- id: profile
+  revision: '1'
+  latex: 'h=g^\mathsf{T}r,\quad q=g^\mathsf{T}g,\quad G(a)=a(2h-aq)'
+  description: Signed decrease in squared residual after refitting every free mode on both sides.
+  scope: Whitened projected arrays, including Gaussian prior rows if present. At q > 0 the free optimum is h/q.
+  symbols:
+    r: {latex: r, description: Projected residual, unit: '1'}
+    g: {latex: g, description: Projected response for one predicted change, unit: '1'}
+    h: {latex: h, description: Signed score, unit: '1'}
+    q: {latex: q, description: Efficient information, unit: '1'}
+    a: {latex: a, description: Relative amplitude, unit: '1'}
+    G: {latex: G, description: Objective gain, unit: '1'}
+  evidence: [definition]
+- id: competition
+  revision: '1'
+  latex: 'g=(I-BB^+)x,\quad r=(I-BB^+)y'
+  description: Remove the joint span of the projected competitor columns using the retained SVD rank.
+  scope: Each target separately in the same baseline normal space. Empty B preserves both vectors.
+  symbols:
+    x: {latex: x, description: Target after baseline projection, unit: '1'}
+    y: {latex: y, description: Residual after baseline projection, unit: '1'}
+    B: {latex: B, description: Projected competitors, unit: '1'}
+    g: {latex: g, description: Conditional response, unit: '1'}
+    r: {latex: r, description: Conditional residual, unit: '1'}
+  evidence: [definition]
+- id: distance
+  revision: '1'
+  latex: 'D^2=\|A(m_1-m_2)\|^2'
+  description: Separation of fixed predictions after a common projection.
+  scope: Cumulative noise-weighted power with fixed pixel selection and calibration modes.
+  symbols:
+    A: {latex: A, description: Selection followed by whitening and projection, unit: inverse flux}
+    m1: {latex: 'm_1', description: First detector prediction, unit: flux}
+    m2: {latex: 'm_2', description: Second detector prediction, unit: flux}
+    D2: {latex: 'D^2', description: Squared separation, unit: '1'}
+  evidence: [definition]
+bindings:
+- id: amplitude
+  equation: {id: profile, revision: '1'}
+  subject: source
+  source: src/orthramp/amplitude.py
+  symbol: evaluate_amplitude
+  arguments: {h: {symbol: h}, q: {symbol: q}, fixed: {symbol: a}}
+  note: The gain_fixed field uses the signed score, even after a nonnegative search.
+- id: competitors
+  equation: {id: competition, revision: '1'}
+  subject: source
+  source: src/orthramp/core.py
+  symbol: condition
+  arguments: {targets: {symbol: x}, competitors: {symbol: B}, residual: {symbol: y}}
+  note: The two output vectors are normal_responses and normal_residual. Omit the residual for design.
+- id: separation
+  equation: {id: distance, revision: '1'}
+  subject: source
+  source: src/orthramp/projection.py
+  symbol: fixed_distance
+  arguments: {op: {symbol: A}, m1: {symbol: m1}, m2: {symbol: m2}}
+  result: D2
+  note: Apply the operator to the difference before taking its squared norm.
+quantities:
+- {id: x, revision: '1', latex: x, description: Baseline-projected target, unit: '1', domain: Real}
+- {id: y, revision: '1', latex: y, description: Baseline-projected residual, unit: '1', domain: Real}
+- {id: B, revision: '1', latex: B, description: Projected competitors in their chosen amplitude units, unit: '1', domain: Real}
+- {id: g, revision: '1', latex: g, description: Conditional target, unit: '1', domain: Real}
+- {id: r, revision: '1', latex: r, description: Conditional residual, unit: '1', domain: Real}
+- {id: h, revision: '1', latex: h, description: Signed score, unit: '1', domain: Real}
+- {id: q, revision: '1', latex: q, description: Remaining information, unit: '1', domain: Nonnegative}
+- {id: a, revision: '1', latex: a, description: Relative amplitude, unit: '1', domain: Real}
+- {id: G, revision: '1', latex: G, description: Signed objective gain, unit: '1', domain: Real}
+mathematical_models:
+- id: conditional_gain
+  revision: '1'
+  description: Pass both conditional vectors from the competitor fit to the gain calculation.
+  scope: Dimensionless scaling of a predicted spectrum after a shared baseline projection.
+  quantities:
+    x: {quantity: {id: x, revision: '1'}, role: input}
+    y: {quantity: {id: y, revision: '1'}, role: input}
+    B: {quantity: {id: B, revision: '1'}, role: input}
+    g: {quantity: {id: g, revision: '1'}, role: derived}
+    r: {quantity: {id: r, revision: '1'}, role: derived}
+    h: {quantity: {id: h, revision: '1'}, role: derived}
+    q: {quantity: {id: q, revision: '1'}, role: derived}
+    a: {quantity: {id: a, revision: '1'}, role: input}
+    G: {quantity: {id: G, revision: '1'}, role: derived}
+  relations:
+  - id: remove
+    equation: {id: competition, revision: '1'}
+    role: Fit the competitor span on both sides.
+    quantities: {x: x, y: y, B: B, g: g, r: r}
+  - id: evaluate
+    equation: {id: profile, revision: '1'}
+    role: Score the specified target strength.
+    quantities: {g: g, r: r, h: h, q: q, a: a, G: G}
+
+claims:
+- id: refits
+  revision: '1'
+  kind: numerical_verification
+  statement: Free and fixed gains and the two signed Gaussian terms agree with direct refits.
+  scope: The 100 seeded designs with two Gaussian modes, two competitors and a signed fixed amplitude at the recorded tolerances.
+  equations: [{id: profile, revision: '1'}, {id: competition, revision: '1'}]
+  mathematical_models: [{id: conditional_gain, revision: '1'}]
+- id: transfer
+  revision: '1'
+  kind: numerical_verification
+  statement: All 18 fixed gains reproduce the archived values and the conditional information equals the fixed squared distance with velocity fitted.
+  scope: The six archived windows at three nested widths on the same data.
+  equations: [{id: distance, revision: '1'}]
+- id: attribution
+  revision: '1'
+  kind: physical_validation
+  statement: NH3 uniquely explains the residual structure in these windows.
+  scope: Luhman 16B with alternative line positions and calibration errors allowed.
+
+evidence:
+- id: definition
+  kind: theory
+  summary: Projection, profile gains, conditional information, adjoints and fixed prediction distances.
+  sources: [OrthRAMP_implementation_ja.pdf]
+  scope: Sections 3 to 12 of the implementation guide dated 2026-12-22.
+  provenance:
+    role: primary
+    location: Supplied technical note, SHA-256 4355e80dc67c1b9bb07d1ba10efa0c38174982fc4eb2ed43914d82a87171f0c8
+    inspection: inspected
+    note: The note supplies the equations and three-pixel reference values.
+- id: implementation
+  kind: implementation
+  subject: source
+  summary: Thin SVD projection, free and fixed amplitudes, conditional responses, Gaussian contributions and window selection.
+  sources: [src/orthramp/core.py, src/orthramp/amplitude.py, src/orthramp/projection.py, src/orthramp/windows.py]
+  scope: Numerical operations on arrays provided in detector coordinates.
+  provenance:
+    role: implementation
+    location: Entry points of the selected source revision
+    inspection: inspected
+    note: The factorized operator is linear. Candidate scoring separately suppresses roundoff.
+    derived_from:
+    - evidence: definition
+      comparison: consistent
+      note: Compared the signed gain, joint competitor span, whitening order and Gaussian row split with sections 9 to 11.
+- id: tests
+  kind: numerical_test
+  result: passed
+  subject: source
+  context: cpu
+  summary: All 70 tests passed, including 100 independent augmented least-squares comparisons.
+  sources: [tests/test_profile_refits.py, mceg/evidence/tests.txt]
+  scope: Synthetic tests on CPU. The trial records the command, inputs and output.
+  artifacts:
+  - source: mceg/evidence/tests.txt
+    sha256: 4dd3445bb65cc086a63c13fceb23c1f8cca22b324ed8cbd4c96668fe70cac427
+  - source: results/trial-store/trials/8cd07539ab5549bb957e44c2a27d57d2/finish.json
+    sha256: df31d3158a09b7365d6e88328f28f497377c57c7ece780fb6e6455f192e375ba
+  - source: results/trial-store/trials/8cd07539ab5549bb957e44c2a27d57d2/start.json
+    sha256: f8e8e2c11a0d13be8cfc109be6ced4b6a354a0dbbf3b3c9b0d69d115edcccee6
+  provenance:
+    role: primary
+    location: results/trial-store/trials/8cd07539ab5549bb957e44c2a27d57d2
+    inspection: inspected
+    note: Refit the full design before and after adding a fixed or a fitted target using NumPy lstsq.
+  reviews:
+  - {scope: Direct refits, method: Numerical comparisons and code inspection, actor: ai, human_verification: none}
+- id: windows
+  kind: numerical_test
+  result: passed
+  subject: source
+  context: crires
+  summary: Recomputed the fixed and free gains from saved flux predictions with velocity as a free competitor.
+  sources:
+  - examples/luhman16b.py
+  - https://github.com/HajimeKawahara/exojax/tree/80a38f4afe2a331cf47dc7ca7112d23a61882d61/mceg/evidence/orthramp
+  - https://github.com/HajimeKawahara/exojax/blob/80a38f4afe2a331cf47dc7ca7112d23a61882d61/examples/luhman16b_spectra.csv
+  - https://github.com/HajimeKawahara/exojax-examples/blob/fde8f2082a8279cd4f02ea77995fd715b6b77cab/identify_lines/scripts/nh_shape.py
+  scope: The single-competitor formula from nh_shape.py was evaluated on CRIRES window inputs. The original two-transition CRIRES+ arrays were unavailable.
+  artifacts:
+  - source: mceg/evidence/luhman16b.csv
+    sha256: c76649be150c6d708fdba2e22379b21404eb62847ff6aba44a08e569bd4787d3
+  provenance:
+    role: primary
+    location: mceg/evidence/luhman16b.csv
+    inspection: inspected
+    note: Run python examples/luhman16b.py PATH_TO_EXOJAX at the recorded revision. No atmospheric retrieval was repeated.
+  reviews:
+  - {scope: All 18 rows, method: Compare with archived gains and an explicit one-column projection, actor: ai, human_verification: none}
+
+assessments:
+- id: numerical
+  kind: evidence_support
+  origin: reviewed
+  claim: refits
+  claim_revision: '1'
+  subject: source
+  context: cpu
+  method: {id: joint_fit, revision: '1', description: Compare squared residuals of full fits with the projected gains and split.}
+  evidence: [definition, implementation, tests]
+  status: supported
+  reasons:
+  - All 100 fits matched within absolute and relative tolerances of 1e-10, including the separate data and penalty terms.
+  equation_pins:
+  - {id: profile, revision: '1', sha256: 85b27760e5fdf7668538194214bdf11474a23e0e58cc1f0106c056f537213601}
+  - {id: competition, revision: '1', sha256: 4e810b124fb102069ca7b62fbef8056ee4828fbc1566c8b4dce51b13639c47f1}
+  binding_pins:
+  - {id: amplitude, sha256: 8175b9a159c09b12bedb351cf29728a0174fc2f9a249a767e3384b0e369e903e}
+  - {id: competitors, sha256: 90c6853e4147cd138a9c835fd0104774bdf76270c9d394b9b98af7c290ceb089}
+  mathematical_model_pins:
+  - {id: conditional_gain, revision: '1', sha256: c60c269c4f314c9982c6bd68b6e5322cc9a22fa5a4da55d3ecaafa832eb33a93}
+- id: replay
+  kind: evidence_support
+  origin: reviewed
+  claim: transfer
+  claim_revision: '1'
+  subject: source
+  context: crires
+  method: {id: compare_windows, revision: '1', description: Check the rounded archive within 1e-4 and compare unrounded information within 1e-10 relative tolerance.}
+  evidence: [definition, windows]
+  status: supported
+  reasons:
+  - All 18 rows agreed. At 23203 Angstrom and width 10 Angstrom, the free gain was 6.0453 and the unit gain was -20.4988.
+  equation_pins:
+  - {id: distance, revision: '1', sha256: 021799efbbd2eec14ac3556aec0755a2a70d9ea391545723e22697d127271ffd}
+  binding_pins:
+  - {id: separation, sha256: b18befec34d4a7e4bf2602f7c7acfa924b616809c85b435efcb08ed923892255}
+- id: physical
+  kind: evidence_support
+  origin: reviewed
+  claim: attribution
+  claim_revision: '1'
+  subject: source
+  context: crires
+  method: {id: independent_check, revision: '1', description: Look for independent observations and explicit tests of alternative explanations.}
+  evidence: [windows]
+  status: unknown
+  reasons:
+  - The spectrum informed candidate selection. The nested widths reuse pixels and the replay does not test all blends.
+follow_ups:
+- id: independent_spectrum
+  target_kind: assessment
+  target: physical
+  action: Freeze the line list, amplitude, masks, covariance and competing predictions before evaluating an independent spectrum.
+  completion: Record the resulting fixed gains and discrepancies with a prespecified criterion for attribution.
