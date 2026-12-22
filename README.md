@@ -11,7 +11,7 @@ Window selection uses NumPy. Python 3.10 or later is required.
 ## Install
 
 ```sh
-python -m pip install git+https://github.com/HajimeKawahara/orthramp.git
+python -m pip install orthramp
 ```
 
 ## Rank two proposals
@@ -36,7 +36,7 @@ np.testing.assert_allclose(result["delta_chi2"], [1.5, 0.0])
 
 The line explains the dip at amplitude 0.75. The offset duplicates the
 baseline level, so it adds no information. For a longer spectrum,
-[the line search example](examples/line_search.py) also selects two wavelength
+[the line search example](https://github.com/HajimeKawahara/orthramp/blob/main/examples/line_search.py) also selects two wavelength
 windows without using the observed residual to choose them.
 
 ## Use your own model
@@ -58,18 +58,18 @@ the same factor and pass ones for `noise_std`. Use double precision for large
 or ill-conditioned fits.
 
 After whitening, OrthRAMP removes the span of the baseline Jacobian from the
-residual and each response using a thin SVD. For projected vectors $r_\perp$
-and $g_\perp$, the score is $S=g_\perp^T r_\perp$ and the information is
-$q=g_\perp^T g_\perp$. For $q>0$ the amplitude is $a=S/q$, clipped at zero
-when `nonnegative=True`. The predicted gain is $a(2S-aq)$. A response with
+residual and each response using a thin SVD. Write the projected vectors
+as `r` and `g`. The score is `S = g @ r` and the information is `q = g @ g`.
+For `q > 0` the amplitude is `a = S / q`, clipped at zero when
+`nonnegative=True`. The predicted gain is `a * (2*S - a*q)`. A response with
 no numerically resolved component left gets zero amplitude and gain.
 
 | Function | Use |
 | --- | --- |
-| [`orthramp`](src/orthramp/core.py) | Rank columns by decreasing `delta_chi2`. Results stay in input order. |
-| [`orthramp_compare`](src/orthramp/core.py) | Compare named subsets of free baseline parameters at a shared reference point. |
-| [`orthramp_gaussian`](src/orthramp/core.py) | Include Gaussian baseline constraints. Inspect `delta_objective` and the separate data and prior contributions. |
-| [`select_orthramp_windows`](src/orthramp/windows.py) | Select disjoint windows from one column of `normal_responses`, with optional guards, gap checks and local nuisance modes. |
+| [`orthramp`](https://github.com/HajimeKawahara/orthramp/blob/main/src/orthramp/core.py) | Rank columns by decreasing `delta_chi2`. Results stay in input order. |
+| [`orthramp_compare`](https://github.com/HajimeKawahara/orthramp/blob/main/src/orthramp/core.py) | Compare named subsets of free baseline parameters at a shared reference point. |
+| [`orthramp_gaussian`](https://github.com/HajimeKawahara/orthramp/blob/main/src/orthramp/core.py) | Include Gaussian baseline constraints. Inspect `delta_objective` and the separate data and prior contributions. |
+| [`select_orthramp_windows`](https://github.com/HajimeKawahara/orthramp/blob/main/src/orthramp/windows.py) | Select disjoint windows from one column of `normal_responses`, with optional guards, gap checks and local nuisance modes. |
 
 Import these functions directly from `orthramp`. The original name
 `normal_space_diagnostics` is an alias for `orthramp`.
@@ -87,7 +87,7 @@ python examples/line_search.py
 ## Origin
 
 OrthRAMP was extracted from [ExoJAX at 80a38f4a](https://github.com/HajimeKawahara/exojax/tree/80a38f4afe2a331cf47dc7ca7112d23a61882d61)
-under the [MIT license](LICENSE). ExoJAX hosts the
+under the [MIT license](https://github.com/HajimeKawahara/orthramp/blob/main/LICENSE). ExoJAX hosts the
 [Luhman 16B worked example](https://github.com/HajimeKawahara/exojax/blob/develop/examples/luh16_orthramp.md)
 and its [recorded spectra and checks](https://github.com/HajimeKawahara/exojax/tree/80a38f4afe2a331cf47dc7ca7112d23a61882d61/mceg/evidence/orthramp).
 The standalone package and tests run without ExoJAX or any spectral databases.

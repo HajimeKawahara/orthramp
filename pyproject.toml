@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "orthramp"
-version = "0.1.0"
+version = "0.0.1"
 description = "Rank model extensions by projecting residuals and candidate responses in JAX"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -19,6 +19,7 @@ test = ["pytest>=8"]
 [project.urls]
 Repository = "https://github.com/HajimeKawahara/orthramp"
 Issues = "https://github.com/HajimeKawahara/orthramp/issues"
+Changelog = "https://github.com/HajimeKawahara/orthramp/releases"
 
 [tool.setuptools.packages.find]
 where = ["src"]
