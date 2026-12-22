@@ -1,0 +1,93 @@
+# OrthRAMP
+
+**Orthogonal Residual Analysis for Model Proposals** ranks additions to a fitted
+model. It estimates how much each addition would reduce χ² if the existing
+parameters could readjust. A feature that the baseline can already reproduce
+gets zero improvement.
+
+OrthRAMP accepts arrays from any forward model. The scoring functions use JAX.
+Window selection uses NumPy. Python 3.10 or later is required.
+
+## Install
+
+```sh
+python -m pip install git+https://github.com/HajimeKawahara/orthramp.git
+```
+
+## Rank two proposals
+
+A three-pixel spectrum has a dip in the middle. The baseline can change its
+level and slope. We try an absorption line and a constant offset separately.
+
+```python
+import jax
+import numpy as np
+from orthramp import orthramp
+
+jax.config.update("jax_enable_x64", True)
+residual = np.array([0.5, -1.0, 0.5])  # observed minus predicted
+jacobian = np.array([[1, -1], [1, 0], [1, 1]])
+responses = np.array([[-1, 1], [-3, 1], [-1, 1]])
+result = orthramp(residual, jacobian, responses, np.ones(3), nonnegative=True)
+
+np.testing.assert_allclose(result["amplitude"], [0.75, 0.0])
+np.testing.assert_allclose(result["delta_chi2"], [1.5, 0.0])
+```
+
+The line explains the dip at amplitude 0.75. The offset duplicates the
+baseline level, so it adds no information. For a longer spectrum,
+[the line search example](examples/line_search.py) also selects two wavelength
+windows without using the observed residual to choose them.
+
+## Use your own model
+
+Evaluate all derivatives at the same reference point, including instrumental
+response and binning. For a nonlinear model, refit promising additions and
+check their predictions on held-out data. The local ranking alone cannot
+establish detection significance.
+
+| Argument | Shape | Meaning |
+| --- | --- | --- |
+| `residual` | `(nobs,)` | Observations minus baseline predictions |
+| `jacobian` | `(nobs, npar)` | One derivative per free baseline parameter. Use zero columns for a fixed baseline |
+| `responses` | `(nobs, ncand)` | One derivative per candidate at zero amplitude |
+| `noise_std` | `(nobs,)` | Fixed positive standard deviations for independent errors |
+
+For fixed correlated errors, whiten the residual, Jacobian and responses with
+the same factor and pass ones for `noise_std`. Use double precision for large
+or ill-conditioned fits.
+
+After whitening, OrthRAMP removes the span of the baseline Jacobian from the
+residual and each response using a thin SVD. For projected vectors $r_\perp$
+and $g_\perp$, the score is $S=g_\perp^T r_\perp$ and the information is
+$q=g_\perp^T g_\perp$. For $q>0$ the amplitude is $a=S/q$, clipped at zero
+when `nonnegative=True`. The predicted gain is $a(2S-aq)$. A response with
+no numerically resolved component left gets zero amplitude and gain.
+
+| Function | Use |
+| --- | --- |
+| [`orthramp`](src/orthramp/core.py) | Rank columns by decreasing `delta_chi2`. Results stay in input order. |
+| [`orthramp_compare`](src/orthramp/core.py) | Compare named subsets of free baseline parameters at a shared reference point. |
+| [`orthramp_gaussian`](src/orthramp/core.py) | Include Gaussian baseline constraints. Inspect `delta_objective` and the separate data and prior contributions. |
+| [`select_orthramp_windows`](src/orthramp/windows.py) | Select disjoint windows from one column of `normal_responses`, with optional guards, gap checks and local nuisance modes. |
+
+Import these functions directly from `orthramp`. The original name
+`normal_space_diagnostics` is an alias for `orthramp`.
+
+## Run the tests and example
+
+From a checkout, run
+
+```sh
+python -m pip install -e ".[test]"
+python -m pytest -q
+python examples/line_search.py
+```
+
+## Origin
+
+OrthRAMP was extracted from [ExoJAX at 80a38f4a](https://github.com/HajimeKawahara/exojax/tree/80a38f4afe2a331cf47dc7ca7112d23a61882d61)
+under the [MIT license](LICENSE). ExoJAX hosts the
+[Luhman 16B worked example](https://github.com/HajimeKawahara/exojax/blob/develop/examples/luh16_orthramp.md)
+and its [recorded spectra and checks](https://github.com/HajimeKawahara/exojax/tree/80a38f4afe2a331cf47dc7ca7112d23a61882d61/mceg/evidence/orthramp).
+The standalone package and tests run without ExoJAX or any spectral databases.

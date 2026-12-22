@@ -1,0 +1,2 @@
+include examples/line_search.py
+include tests/*.py
