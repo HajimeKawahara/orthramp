@@ -73,6 +73,12 @@ no numerically resolved component left gets zero amplitude and gain.
 | [`orthramp_gaussian`](https://github.com/HajimeKawahara/orthramp/blob/main/src/orthramp/core.py) | Include Gaussian baseline constraints. Inspect `delta_objective` and the separate data and prior contributions. |
 | [`select_orthramp_windows`](https://github.com/HajimeKawahara/orthramp/blob/main/src/orthramp/windows.py) | Select disjoint windows from one column of `normal_responses`, with optional guards, gap checks and local nuisance modes. |
 
+To split a Gaussian objective at a specified strength, call
+`gaussian_gain(result, amplitude=1, ndata=len(residual))` on the result of
+`orthramp_gaussian`. Keep all prior rows. If you project out more free modes,
+update both the residual and responses before splitting. The two signed
+contributions sum to the objective gain and may have opposite signs.
+
 Import these functions directly from `orthramp`. The original name
 `normal_space_diagnostics` is an alias for `orthramp`.
 
