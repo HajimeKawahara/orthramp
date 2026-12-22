@@ -13,6 +13,7 @@ __all__ = [
     "condition",
     "orthramp_compare",
     "orthramp_gaussian",
+    "gaussian_gain",
     "normal_space_diagnostics",
 ]
 
@@ -306,10 +307,40 @@ def orthramp_gaussian(
     result = _project_orthramp(
         jnp.concatenate([r, mean]), design, jnp.pad(g, ((0, n), (0, 0))), nonnegative
     )
-    # Difference of squares without subtracting two large residual norms.
-    change = result["normal_responses"] * result["amplitude"]
-    gain = change * (2 * result["normal_residual"][:, None] - change)
-    result["delta_chi2_data"] = gain[: r.size].sum(axis=0)
-    result["delta_chi2_prior"] = gain[r.size :].sum(axis=0)
+    data, prior = _split_gain(result, result["amplitude"], r.size)
+    result["delta_chi2_data"] = data
+    result["delta_chi2_prior"] = prior
     result["delta_objective"] = result.pop("delta_chi2")
     return result
+
+
+def _split_gain(result, amplitude, ndata):
+    # Difference of squares without subtracting two large residual norms.
+    change = result["normal_responses"] * amplitude
+    gain = change * (2 * result["normal_residual"][:, None] - change)
+    return gain[:ndata].sum(axis=0), gain[ndata:].sum(axis=0)
+
+
+def gaussian_gain(result, amplitude, *, ndata):
+    """Split the gain at specified amplitudes into signed data and prior terms.
+
+    Pass the projected arrays from orthramp_gaussian in result. If free
+    competitors were removed, use the resulting normal_residual AND
+    normal_responses, including the final prior rows. Supply a scalar
+    amplitude or one value per column. The number of data rows ndata must
+    be static under JIT. Positive values indicate a decrease in the term.
+    """
+    r, g = result["normal_residual"], result["normal_responses"]
+    if r.ndim != 1 or g.ndim != 2 or g.shape[0] != r.size:
+        raise ValueError("Projected residual and responses must share the same rows.")
+    if not isinstance(ndata, (int, np.integer)) or not 0 < ndata <= r.size:
+        raise ValueError("ndata must be a positive integer within the projected rows.")
+    amplitude = jnp.asarray(amplitude)
+    _check_inputs(amplitude=amplitude)
+    amplitude = jnp.broadcast_to(amplitude, (g.shape[1],))
+    data, prior = _split_gain(result, amplitude, ndata)
+    return {
+        "delta_chi2_data": data,
+        "delta_chi2_prior": prior,
+        "delta_objective": data + prior,
+    }
