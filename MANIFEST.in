@@ -1,2 +1,3 @@
 include examples/line_search.py
+include examples/luhman16b.py
 include tests/*.py
