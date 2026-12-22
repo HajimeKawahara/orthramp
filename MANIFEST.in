@@ -1,3 +1,5 @@
 include examples/line_search.py
 include examples/luhman16b.py
 include tests/*.py
+include mceg/models.yaml
+recursive-include results/trial-store/trials *.json
