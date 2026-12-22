@@ -86,6 +86,27 @@ python -m pytest -q
 python examples/line_search.py
 ```
 
+## Compare fixed spectra before observing
+
+Build one projection per Jacobian, mask and noise model. The squared distance
+uses the difference of two complete predictions at their specified strengths.
+
+```python
+from orthramp import factorize, fixed_distance
+
+op = factorize([[1], [0], [0]], [1, 1, 1])
+m1, m2 = [2, 9.6, 2.8], [-3, 10, 0]
+d2 = fixed_distance(op, m1, m2)  # 8
+v = op.apply(m1) - op.apply(m2)
+gradient = op.adjoint(v)  # derivative of d2 / 2 with respect to m1
+```
+
+Pass a fixed Boolean `mask` to select pixels. For correlated errors use
+`factorize(J, mask=mask, cholesky=L)`, where `L` is the lower Cholesky
+factor of the covariance **after** selection. The adjoint restores the
+original pixel order and fills excluded pixels with zeros. Recompute the
+projection on the union of windows if they share calibration or noise.
+
 ## Origin
 
 OrthRAMP was extracted from [ExoJAX at 80a38f4a](https://github.com/HajimeKawahara/exojax/tree/80a38f4afe2a331cf47dc7ca7112d23a61882d61)
