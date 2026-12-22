@@ -1,0 +1,41 @@
+name: Publish a GitHub release to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v0.0.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/orthramp/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Verify the published wheel and source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          wheel="orthramp-${TAG#v}-py3-none-any.whl"
+          source="orthramp-${TAG#v}.tar.gz"
+          gh release download "$TAG" -p "$wheel" -p "$source" -p SHA256SUMS
+          sha256sum "$wheel" "$source" | diff -u SHA256SUMS -
+          mkdir dist
+          mv "$wheel" "$source" dist/
+
+      - name: Publish via PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
