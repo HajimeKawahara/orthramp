@@ -41,6 +41,24 @@ baseline level, so it adds no information. For a longer spectrum,
 [the line search example](https://github.com/HajimeKawahara/orthramp/blob/main/examples/line_search.py) also selects two wavelength
 windows without using the observed residual to choose them.
 
+## Test a predicted strength
+
+To test the line above at its predicted strength, keep the signed score
+even if the search constrained the amplitude to be nonnegative.
+
+```python
+from orthramp import evaluate_amplitude
+
+fit = evaluate_amplitude(result["score"], result["q"], fixed=1, lower=0)
+np.testing.assert_allclose(fit["gain_fixed"], [4 / 3, 0])
+np.testing.assert_allclose(fit["loss_fixed"], [1 / 6, 0])
+```
+
+The loss measures the cost of fixing the amplitude relative to a free fit.
+Use `lower` and/or `upper` to obtain a bounded fit as well. A fixed gain or
+a bounded gain can be negative when zero is excluded. If `resolved` is false,
+the new estimates are NaN and gains are zero.
+
 ## Use your own model
 
 Evaluate all derivatives at the same reference point, including instrumental
