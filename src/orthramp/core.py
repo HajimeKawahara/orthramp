@@ -89,23 +89,32 @@ def _whiten_orthramp(residual, jacobian, responses, noise_std):
     return r, j, g
 
 
-def _project_orthramp(r, j, g, nonnegative):
+def _decompose(j):
     # Mask discarded modes to keep static shapes under jit. Never form I - J J+.
     u, s, vt = jnp.linalg.svd(j, full_matrices=False)
     tol = 10 * max(j.shape) * jnp.finfo(s.dtype).eps
     keep = s > tol * s.max(initial=0)
-    basis = u * keep
-    coordinates = basis.T @ g
-    normal = g - basis @ coordinates
-    r_perp = r - basis @ (basis.T @ r)
-    b = vt.T @ (coordinates / jnp.where(keep, s, 1)[:, None])
+    return u * keep, s, vt, keep, tol
 
+
+def _remove(basis, x):
+    return x - basis @ (basis.T @ x)
+
+
+def _resolve(g, normal, tol):
     # Reject projection roundoff relative to each candidate's own scale.
     power = jnp.sum(g**2, axis=0)
     q = jnp.sum(normal**2, axis=0)
     resolved = q > tol**2 * power
-    normal = jnp.where(resolved, normal, 0)
-    q = jnp.where(resolved, q, 0)
+    return jnp.where(resolved, normal, 0), jnp.where(resolved, q, 0), power, resolved
+
+
+def _project_orthramp(r, j, g, nonnegative):
+    basis, s, vt, keep, tol = _decompose(j)
+    coordinates = basis.T @ g
+    normal, q, power, resolved = _resolve(g, g - basis @ coordinates, tol)
+    r_perp = _remove(basis, r)
+    b = vt.T @ (coordinates / jnp.where(keep, s, 1)[:, None])
     score = normal.T @ r_perp
     safe_q = jnp.where(resolved, q, 1)
     allowed_score = jnp.where(nonnegative, jnp.maximum(score, 0), score)
