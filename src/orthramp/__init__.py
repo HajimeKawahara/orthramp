@@ -1,5 +1,6 @@
 """Orthogonal Residual Analysis for Model Proposals."""
 
+from .amplitude import evaluate_amplitude
 from .core import (
     normal_space_diagnostics,
     orthramp,
@@ -9,6 +10,7 @@ from .core import (
 from .windows import select_orthramp_windows
 
 __all__ = [
+    "evaluate_amplitude",
     "orthramp",
     "orthramp_compare",
     "orthramp_gaussian",
