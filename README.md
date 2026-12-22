@@ -94,6 +94,29 @@ no numerically resolved component left gets zero amplitude and gain.
 Import these functions directly from `orthramp`. The original name
 `normal_space_diagnostics` is an alias for `orthramp`.
 
+## Separate two blended lines
+
+For two proposed lines, first score both against the same baseline. Then let
+line 2 adjust freely on both sides of the comparison.
+
+```python
+import numpy as np
+from orthramp import condition, orthramp
+
+lines = [[2, -3], [9.6, 10], [2.8, 0]]
+out = orthramp([7, 5, 1], [[1], [0], [0]], lines, np.ones(3))
+G = out["normal_responses"]
+c = condition(G[:, :1], G[:, 1:], residual=out["normal_residual"])
+np.testing.assert_allclose(c["q"], [7.84])
+np.testing.assert_allclose(c["score"], [2.8])
+```
+
+Here `c["q"]` measures the information unique to line 1 and `c["retained"]`
+is its fraction of the original projected power. Use the updated `score` with
+this new `q`. Omit the residual to study the design alone. With one competitor
+`rho` gives the signed cosine. With several, the full span is removed at once.
+Competitor amplitudes are unrestricted.
+
 ## Run the tests and example
 
 From a checkout, run

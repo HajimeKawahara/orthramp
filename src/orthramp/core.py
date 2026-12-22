@@ -10,6 +10,7 @@ from jax.core import Tracer
 
 __all__ = [
     "orthramp",
+    "condition",
     "orthramp_compare",
     "orthramp_gaussian",
     "normal_space_diagnostics",
@@ -89,23 +90,32 @@ def _whiten_orthramp(residual, jacobian, responses, noise_std):
     return r, j, g
 
 
-def _project_orthramp(r, j, g, nonnegative):
+def _decompose(j):
     # Mask discarded modes to keep static shapes under jit. Never form I - J J+.
     u, s, vt = jnp.linalg.svd(j, full_matrices=False)
     tol = 10 * max(j.shape) * jnp.finfo(s.dtype).eps
     keep = s > tol * s.max(initial=0)
-    basis = u * keep
-    coordinates = basis.T @ g
-    normal = g - basis @ coordinates
-    r_perp = r - basis @ (basis.T @ r)
-    b = vt.T @ (coordinates / jnp.where(keep, s, 1)[:, None])
+    return u * keep, s, vt, keep, tol
 
+
+def _remove(basis, x):
+    return x - basis @ (basis.T @ x)
+
+
+def _resolve(g, normal, tol):
     # Reject projection roundoff relative to each candidate's own scale.
     power = jnp.sum(g**2, axis=0)
     q = jnp.sum(normal**2, axis=0)
     resolved = q > tol**2 * power
-    normal = jnp.where(resolved, normal, 0)
-    q = jnp.where(resolved, q, 0)
+    return jnp.where(resolved, normal, 0), jnp.where(resolved, q, 0), power, resolved
+
+
+def _project_orthramp(r, j, g, nonnegative):
+    basis, s, vt, keep, tol = _decompose(j)
+    coordinates = basis.T @ g
+    normal, q, power, resolved = _resolve(g, g - basis @ coordinates, tol)
+    r_perp = _remove(basis, r)
+    b = vt.T @ (coordinates / jnp.where(keep, s, 1)[:, None])
     score = normal.T @ r_perp
     safe_q = jnp.where(resolved, q, 1)
     allowed_score = jnp.where(nonnegative, jnp.maximum(score, 0), score)
@@ -126,6 +136,49 @@ def _project_orthramp(r, j, g, nonnegative):
 
 # Preserve the original public import for existing analyses.
 normal_space_diagnostics = orthramp
+
+
+def condition(targets, competitors, *, residual=None):
+    """Remove a common span of freely adjustable competitors from each target.
+
+    Supply two column matrices in the same whitened, projected coordinates
+    (including any prior rows). Each target is tested separately. Competitor
+    coefficients can have either sign. Use zero columns for no competition.
+
+    Return the competitor rank, normal responses, remaining information q,
+    resolved flags and retained fraction relative to the input target power
+    (NaN for a zero target). For one competitor, rho is the signed cosine
+    before conditioning, undefined if either vector vanishes. A residual
+    vector also gives the normal residual and the conditional score.
+    """
+    x, b = map(jnp.asarray, (targets, competitors))
+    if x.ndim != 2 or not x.size:
+        raise ValueError("targets must have nonempty shape (nobs, ntargets).")
+    if b.ndim != 2 or b.shape[0] != x.shape[0]:
+        raise ValueError("competitors must have shape (nobs, ncompetitors).")
+    _check_inputs(targets=x, competitors=b)
+    dtype = jnp.result_type(x, b, 1.0)
+    x, b = x.astype(dtype), b.astype(dtype)
+    basis, _, _, keep, tol = _decompose(b)
+    normal, q, power, resolved = _resolve(x, _remove(basis, x), tol)
+    result = {
+        "rank": keep.sum(),
+        "normal_responses": normal,
+        "q": q,
+        "resolved": resolved,
+        "retained": q / jnp.where(power > 0, power, jnp.nan),
+    }
+    if b.shape[1] == 1:
+        norm = jnp.sqrt(power) * jnp.linalg.norm(b[:, 0])
+        result["rho"] = (x.T @ b[:, 0]) / jnp.where(norm > 0, norm, jnp.nan)
+    if residual is not None:
+        r = jnp.asarray(residual)
+        if r.shape != (x.shape[0],):
+            raise ValueError("residual must have shape (nobs,).")
+        _check_inputs(residual=r)
+        result["normal_residual"] = _remove(basis, r)
+        result["score"] = normal.T @ result["normal_residual"]
+    return result
 
 
 def orthramp_compare(
