@@ -11,7 +11,7 @@ Window selection uses NumPy. Python 3.10 or later is required.
 ## Install
 
 ```sh
-python -m pip install orthramp
+python -m pip install https://github.com/HajimeKawahara/orthramp/releases/download/v0.0.1/orthramp-0.0.1-py3-none-any.whl
 ```
 
 ## Rank two proposals
