@@ -176,14 +176,19 @@ python -m pip install "mceg @ git+https://github.com/HajimeKawahara/mceg.git@321
 mceg explain --package orthramp
 ```
 
-From the checkout, use `mceg explain --catalog mceg/index.json` or verify
-the selected files and trial against this snapshot.
+From a checkout or unpacked source distribution, inspect the catalog and
+verify the recorded inputs and results with the same reader.
 
 ```sh
-mceg check mceg/contracts/orthramp.profile.yaml --assessment numerical --root .
-mceg check mceg/contracts/orthramp.profile.yaml --assessment replay --root .
-mceg trial verify 8cd07539ab5549bb957e44c2a27d57d2 --store results/trial-store --work .
+mceg explain --catalog mceg/index.json
+mceg check mceg/contracts/orthramp.profile.yaml --assessment numerical --root . --no-trial-guidance
+mceg check mceg/contracts/orthramp.profile.yaml --assessment replay --root . --no-trial-guidance
+python tools/verify_trial.py
 ```
+
+The [CPU test records](mceg/evidence/cpu-tests/) preserve the original
+MCEG run. The verifier reconstructs the trial store in a temporary
+directory and checks the files without rerunning the tests.
 
 ## Origin
 

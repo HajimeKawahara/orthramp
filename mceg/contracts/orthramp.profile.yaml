@@ -241,13 +241,13 @@ evidence:
   artifacts:
   - source: mceg/evidence/tests.txt
     sha256: 4dd3445bb65cc086a63c13fceb23c1f8cca22b324ed8cbd4c96668fe70cac427
-  - source: results/trial-store/trials/8cd07539ab5549bb957e44c2a27d57d2/finish.json
-    sha256: df31d3158a09b7365d6e88328f28f497377c57c7ece780fb6e6455f192e375ba
-  - source: results/trial-store/trials/8cd07539ab5549bb957e44c2a27d57d2/start.json
+  - source: mceg/evidence/cpu-tests/start.json
     sha256: f8e8e2c11a0d13be8cfc109be6ced4b6a354a0dbbf3b3c9b0d69d115edcccee6
+  - source: mceg/evidence/cpu-tests/finish.json
+    sha256: df31d3158a09b7365d6e88328f28f497377c57c7ece780fb6e6455f192e375ba
   provenance:
     role: primary
-    location: results/trial-store/trials/8cd07539ab5549bb957e44c2a27d57d2
+    location: mceg/evidence/cpu-tests
     inspection: inspected
     note: Refit the full design before and after adding a fixed or a fitted target using NumPy lstsq.
   reviews:

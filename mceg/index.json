@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "provider": "orthramp",
-  "record_version": "2026-12-22",
+  "record_version": "2026-12-23",
   "models": [
     {
       "id": "orthramp.profile",
@@ -11,7 +11,7 @@
         {
           "id": "comparisons",
           "path": "contracts/orthramp.profile.yaml",
-          "sha256": "e3c875f03ea1a34a6ebd3a2d0c2aff68a0b1166fa7cb9b95a44352c28543b397",
+          "sha256": "cf2af8a0088c3066f91c9e9e5af2f2ebc4e6819bee8f2bfecc32ede805c7f270",
           "species": [
             "*"
           ],
