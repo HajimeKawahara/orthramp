@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "orthramp"
-version = "0.0.1"
+version = "0.1.0"
 description = "Rank model extensions by projecting residuals and candidate responses in JAX"
 readme = "README.md"
 requires-python = ">=3.10"
