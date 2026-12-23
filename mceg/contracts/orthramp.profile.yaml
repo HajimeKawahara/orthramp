@@ -5,7 +5,7 @@ model:
   description: Profile free baseline modes and measure the improvement from one response at a time.
   implementation: &implementation
     repository: https://github.com/HajimeKawahara/orthramp
-    revision: 792e237d9f3fbacc4a71af8dd07bdea9885819de
+    revision: 104741fedf041244d10e66c9c742262353373cff
     entry_points:
     - src/orthramp/core.py:orthramp
     - src/orthramp/core.py:orthramp_compare
@@ -45,13 +45,14 @@ subjects:
 - id: source
   implementation: *implementation
   selected_files:
-    pyproject.toml: 1336cc0d320e3bdef433d66191f465fd07eda6bae4bcd23e6fce43a284ee2a97
+    pyproject.toml: 73c1c19d71f9b27eb0c805f99d53df8bc80e32dcb77478151d4110f56005d9ce
     src/orthramp/__init__.py: 6238489394df02e46d08650b21243c02adcad48c9e0e7e8c5ca2ef6d0d058bb2
     src/orthramp/amplitude.py: 10b29431bc1f3f31ac5dd8855daa14b15c2db30044020d3d9f66e13b8bc166e4
     src/orthramp/core.py: 70a2683a62dcc72b3ba357376ffbb10ba8a652922c464633e3a204c3959f0bc0
     src/orthramp/projection.py: 1cf4a80df1b8289d95419297214ce214ff57121caed0c9bae053b07839b4dafb
     src/orthramp/windows.py: 4f1a7732be420815b55538d9581110d1ecfbd7987468a529b52558ef9eab770d
     tests/conftest.py: dff4f91cbbfd069583dc61a80dbeb2c0fef9dd72763296721ea8056e24e8334f
+    tests/test_adjoint.py: 96406e385b6eb5c3ac6e071dde3b4a4d7f1378629cdf928d4fb78f9ab20adb13
     tests/test_amplitude.py: 45867a6f791d38550ce200192f5d5039ddb75f63734edf3df403c89f054032a9
     tests/test_condition.py: ec7462111dc0359042848b00d36f54ee96e711809c61cd42c386f1a201671baf
     tests/test_core.py: 86f11b1c24bbdb48481c54db3824a643bc708a264f109a540f738b27f2788b6f
@@ -275,16 +276,16 @@ evidence:
   result: passed
   subject: source
   context: cpu
-  summary: All 70 tests passed, including 100 independent augmented least-squares comparisons.
+  summary: All 71 tests passed, including 100 independent augmented least-squares comparisons.
   sources: [tests/test_profile_refits.py, mceg/evidence/tests.txt]
   scope: Synthetic tests on CPU. The trial records the command, inputs and output.
   artifacts:
   - source: mceg/evidence/tests.txt
-    sha256: 4dd3445bb65cc086a63c13fceb23c1f8cca22b324ed8cbd4c96668fe70cac427
+    sha256: d40b263c4cff0ce90ce56576a14eee4f6674e4a07ed72e33171f2398636c694e
   - source: mceg/evidence/cpu-tests/start.json
-    sha256: f8e8e2c11a0d13be8cfc109be6ced4b6a354a0dbbf3b3c9b0d69d115edcccee6
+    sha256: a4cb292b796feb7ca4238210a58ca84b661fdde5e9de553085bd21e24fe32f0e
   - source: mceg/evidence/cpu-tests/finish.json
-    sha256: df31d3158a09b7365d6e88328f28f497377c57c7ece780fb6e6455f192e375ba
+    sha256: 30c54b0f7abcd7cdd94875aad97ccffb282668f259f70fd1f581c0122c2576f9
   provenance:
     role: primary
     location: mceg/evidence/cpu-tests

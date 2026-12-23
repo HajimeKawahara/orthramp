@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "provider": "orthramp",
-  "record_version": "2026-12-23.1",
+  "record_version": "2026-12-23.2",
   "models": [
     {
       "id": "orthramp.profile",
@@ -11,7 +11,7 @@
         {
           "id": "comparisons",
           "path": "contracts/orthramp.profile.yaml",
-          "sha256": "0fce1c9a27fff368e369054c77907245f2d91e00abc1eee1f72d28f44844e2ae",
+          "sha256": "9a99f3e90fa0679a7996e5721daba76f9ead8d232b8022cead1afc9f7f5d6393",
           "species": [
             "*"
           ],
@@ -33,7 +33,7 @@
             },
             {
               "path": "evidence/tests.txt",
-              "sha256": "4dd3445bb65cc086a63c13fceb23c1f8cca22b324ed8cbd4c96668fe70cac427"
+              "sha256": "d40b263c4cff0ce90ce56576a14eee4f6674e4a07ed72e33171f2398636c694e"
             }
           ]
         }

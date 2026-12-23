@@ -163,14 +163,14 @@ the weights are `[0.25, -0.5, 0.25]`. A uniform flux offset cancels.
 
 If a physical model supplies the simulated data, pass these weights to
 its JAX pullback. Use their negative if the model supplies the baseline
-subtracted from the data. The [optical depth test](tests/test_adjoint.py)
+subtracted from the data. The [optical depth test](https://github.com/HajimeKawahara/orthramp/blob/main/tests/test_adjoint.py)
 checks the result against an analytic derivative after pixel integration.
 
 ## Reproduce the numerical checks
 
-The [MCEG record](mceg/contracts/orthramp.profile.yaml) links the equations
+The [MCEG record](https://github.com/HajimeKawahara/orthramp/blob/main/mceg/contracts/orthramp.profile.yaml) links the equations
 to code, direct refits of 100 augmented systems and [18 Luhman 16B
-comparisons](mceg/evidence/luhman16b.csv). At 23,203 Å the 10 Å window gains
+comparisons](https://github.com/HajimeKawahara/orthramp/blob/main/mceg/evidence/luhman16b.csv). At 23,203 Å the 10 Å window gains
 6.05 when the NH₃ response can rescale and loses 20.50 at the predicted
 strength. The spectrum informed the candidate search. Molecular attribution
 remains open.
@@ -199,7 +199,7 @@ mceg check mceg/contracts/orthramp.profile.yaml --assessment replay --root . --n
 python tools/verify_trial.py
 ```
 
-The [CPU test records](mceg/evidence/cpu-tests/) preserve the original
+The [CPU test records](https://github.com/HajimeKawahara/orthramp/tree/main/mceg/evidence/cpu-tests/) preserve the original
 MCEG run. The verifier reconstructs the trial store in a temporary
 directory and checks the files without rerunning the tests.
 
