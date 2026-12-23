@@ -14,6 +14,7 @@ model:
     - src/orthramp/core.py:condition
     - src/orthramp/amplitude.py:evaluate_amplitude
     - src/orthramp/projection.py:factorize
+    - src/orthramp/projection.py:_Projection.adjoint
     - src/orthramp/projection.py:fixed_distance
     - src/orthramp/windows.py:select_orthramp_windows
 assumptions:
@@ -88,6 +89,15 @@ contexts:
     spectrum_sha256: 838006cc0d8376eae24c6e8be8efd9eccf0292d5e9a7cf87ef360a1d707d0616
     predictions_sha256: a8749261c888d73c703f20c494bb7e7a6953cea79b8b427f8df2f6366a935df1
     reference_gains_sha256: b436151577f36574f70c600f85bb2c1b6de0e52c3b7a0918b936328396292841
+- id: adjoint_cpu
+  scope: Fixed real projections and a synthetic absorption line, evaluated on CPU in float64.
+  settings:
+    python: 3.12.7
+    numpy: 2.1.0
+    jax: 0.6.2
+    jaxlib: 0.6.2
+    pytest: 8.3.3
+    command: PYTHONPATH=src JAX_PLATFORMS=cpu OPENBLAS_NUM_THREADS=1 python -m pytest -q -rp tests/test_projection.py::test_masked_adjoint_and_direct_refits tests/test_adjoint.py
 
 equations:
 - id: profile
@@ -126,6 +136,22 @@ equations:
     m2: {latex: 'm_2', description: Second detector prediction, unit: flux}
     D2: {latex: 'D^2', description: Squared separation, unit: '1'}
   evidence: [definition]
+- id: adjoint
+  revision: '1'
+  latex: 'w=A^{\mathsf T}v=M^{\mathsf T}L^{-\mathsf T}P_\perp v'
+  description: Return sensitivities from the projected space to the original detector pixels.
+  scope: Real Euclidean adjoint of a fixed projection, applied to each column independently.
+  assumptions:
+  - The mask, noise covariance and retained baseline subspace are fixed.
+  - For the unrestricted amplitude use v = g/q with fixed response and resolved q > 0.
+  symbols:
+    A: {latex: A, description: Selection followed by whitening and projection, unit: inverse flux}
+    M: {latex: M, description: Select retained pixels in detector order, unit: '1'}
+    L: {latex: L, description: Lower Cholesky factor of the selected covariance, unit: flux}
+    P: {latex: 'P_\perp', description: Orthogonal projector off the retained whitened baseline modes, unit: '1'}
+    v: {latex: v, description: Weights on the projected residual, unit: '1'}
+    w: {latex: w, description: Weights on detector flux with zeros at excluded pixels, unit: inverse flux}
+  evidence: [definition]
 bindings:
 - id: amplitude
   equation: {id: profile, revision: '1'}
@@ -149,6 +175,14 @@ bindings:
   arguments: {op: {symbol: A}, m1: {symbol: m1}, m2: {symbol: m2}}
   result: D2
   note: Apply the operator to the difference before taking its squared norm.
+- id: adjoint
+  equation: {id: adjoint, revision: '1'}
+  subject: source
+  source: src/orthramp/projection.py
+  symbol: _Projection.adjoint
+  arguments: {self: {symbol: A}, v: {symbol: v}}
+  result: w
+  note: Call op.adjoint(v) on the operator returned by factorize. Project with the stored basis, solve the transposed triangular system or divide by standard deviations, then restore detector order.
 quantities:
 - {id: x, revision: '1', latex: x, description: Baseline-projected target, unit: '1', domain: Real}
 - {id: y, revision: '1', latex: y, description: Baseline-projected residual, unit: '1', domain: Real}
@@ -198,6 +232,12 @@ claims:
   statement: All 18 fixed gains reproduce the archived values and the conditional information equals the fixed squared distance with velocity fitted.
   scope: The six archived windows at three nested widths on the same data.
   equations: [{id: distance, revision: '1'}]
+- id: pixel_sensitivity
+  revision: '1'
+  kind: numerical_verification
+  statement: The detector adjoint satisfies the inner product identity and propagates the gradients of half the squared separation and the free amplitude.
+  scope: Masked diagonal and correlated noise tests and one three-pixel line with a fixed response.
+  equations: [{id: adjoint, revision: '1'}, {id: distance, revision: '1'}, {id: profile, revision: '1'}]
 - id: attribution
   revision: '1'
   kind: physical_validation
@@ -252,6 +292,26 @@ evidence:
     note: Refit the full design before and after adding a fixed or a fitted target using NumPy lstsq.
   reviews:
   - {scope: Direct refits, method: Numerical comparisons and code inspection, actor: ai, human_verification: none}
+- id: adjoint_tests
+  kind: numerical_test
+  result: passed
+  subject: source
+  context: adjoint_cpu
+  summary: Checked masked adjoints and propagated three detector weights through pair averaging and exponential transmission.
+  sources: [tests/test_projection.py, tests/test_adjoint.py]
+  scope: Six opacity samples (0, 2, 2, 4, 2, 0) at optical depth 0.2 with the line response evaluated at zero depth and held fixed.
+  artifacts:
+  - source: tests/test_adjoint.py
+    sha256: 96406e385b6eb5c3ac6e071dde3b4a4d7f1378629cdf928d4fb78f9ab20adb13
+  - source: mceg/evidence/adjoint.txt
+    sha256: 65cf8c8f899124f8d44f637294a099091d8f8f0e1a7843a2c897e2f014cfcacd
+  provenance:
+    role: primary
+    location: mceg/evidence/adjoint.txt
+    inspection: inspected
+    note: The detector model is synthetic. The test applies the physical model's vector-Jacobian product outside OrthRAMP.
+  reviews:
+  - {scope: Three CPU cases, method: Inner products and comparison with analytic and JAX derivatives, actor: ai, human_verification: none}
 - id: windows
   kind: numerical_test
   result: passed
@@ -311,6 +371,26 @@ assessments:
   equation_pins:
   - {id: distance, revision: '1', sha256: 021799efbbd2eec14ac3556aec0755a2a70d9ea391545723e22697d127271ffd}
   binding_pins:
+  - {id: separation, sha256: b18befec34d4a7e4bf2602f7c7acfa924b616809c85b435efcb08ed923892255}
+- id: adjoint
+  kind: evidence_support
+  origin: reviewed
+  claim: pixel_sensitivity
+  claim_revision: '1'
+  subject: source
+  context: adjoint_cpu
+  method: {id: adjoint_check, revision: '1', description: Test the transpose identity and compare reverse-mode derivatives with analytic sensitivities.}
+  evidence: [definition, implementation, adjoint_tests]
+  status: supported
+  reasons:
+  - Both masked cases preserved inner products, gave zero weight to excluded pixels and matched the JAX gradient of half the squared distance.
+  - The free amplitude weights were (1, -2, 1)/4. Their pullback matched exp(-4 tau) and the full JAX derivative at tau = 0.2 to relative tolerance 1e-12.
+  equation_pins:
+  - {id: adjoint, revision: '1', sha256: 79e23c8726314f1b27dc92f8319746b8ebf94977141aa2ca22c8684386ace7b0}
+  - {id: distance, revision: '1', sha256: 021799efbbd2eec14ac3556aec0755a2a70d9ea391545723e22697d127271ffd}
+  - {id: profile, revision: '1', sha256: 85b27760e5fdf7668538194214bdf11474a23e0e58cc1f0106c056f537213601}
+  binding_pins:
+  - {id: adjoint, sha256: b9080f4bf13643267bc6b14b00dcafb62f6de115adb11394b7a43e51af45094c}
   - {id: separation, sha256: b18befec34d4a7e4bf2602f7c7acfa924b616809c85b435efcb08ed923892255}
 - id: physical
   kind: evidence_support

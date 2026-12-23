@@ -35,6 +35,7 @@ models:
   - {path: src/orthramp/core.py, symbol: condition}
   - {path: src/orthramp/amplitude.py, symbol: evaluate_amplitude}
   - {path: src/orthramp/projection.py, symbol: factorize}
+  - {path: src/orthramp/projection.py, symbol: _Projection.adjoint}
   - {path: src/orthramp/projection.py, symbol: fixed_distance}
   - {path: src/orthramp/windows.py, symbol: select_orthramp_windows}
   contracts:

@@ -1,0 +1,6 @@
+...                                                                      [100%]
+=========================== short test summary info ============================
+PASSED tests/test_projection.py::test_masked_adjoint_and_direct_refits[False]
+PASSED tests/test_projection.py::test_masked_adjoint_and_direct_refits[True]
+PASSED tests/test_adjoint.py::test_pixel_weights_and_optical_depth
+3 passed in 2.46s
