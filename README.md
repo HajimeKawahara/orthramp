@@ -154,6 +154,18 @@ factor of the covariance **after** selection. The adjoint restores the
 original pixel order and fills excluded pixels with zeros. Recompute the
 projection on the union of windows if they share calibration or noise.
 
+## Trace a fitted amplitude back to pixels
+
+For a resolved response `g = op.apply(s)` and `q = g @ g`, the pixel
+derivatives of the unrestricted amplitude are `weights = op.adjoint(g / q)`.
+Hold the operator and response fixed. In the three-pixel example above,
+the weights are `[0.25, -0.5, 0.25]`. A uniform flux offset cancels.
+
+If a physical model supplies the simulated data, pass these weights to
+its JAX pullback. Use their negative if the model supplies the baseline
+subtracted from the data. The [optical depth test](tests/test_adjoint.py)
+checks the result against an analytic derivative after pixel integration.
+
 ## Reproduce the numerical checks
 
 The [MCEG record](mceg/contracts/orthramp.profile.yaml) links the equations
@@ -182,6 +194,7 @@ verify the recorded inputs and results with the same reader.
 ```sh
 mceg explain --catalog mceg/index.json
 mceg check mceg/contracts/orthramp.profile.yaml --assessment numerical --root . --no-trial-guidance
+mceg check mceg/contracts/orthramp.profile.yaml --assessment adjoint --root . --no-trial-guidance
 mceg check mceg/contracts/orthramp.profile.yaml --assessment replay --root . --no-trial-guidance
 python tools/verify_trial.py
 ```

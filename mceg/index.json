@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "provider": "orthramp",
-  "record_version": "2026-12-23",
+  "record_version": "2026-12-23.1",
   "models": [
     {
       "id": "orthramp.profile",
@@ -11,17 +11,22 @@
         {
           "id": "comparisons",
           "path": "contracts/orthramp.profile.yaml",
-          "sha256": "cf2af8a0088c3066f91c9e9e5af2f2ebc4e6819bee8f2bfecc32ede805c7f270",
+          "sha256": "0fce1c9a27fff368e369054c77907245f2d91e00abc1eee1f72d28f44844e2ae",
           "species": [
             "*"
           ],
           "assessments": [
             "numerical",
             "replay",
+            "adjoint",
             "physical"
           ],
-          "summary": "Independent linear refits and a replay of 18 Luhman 16B gains. Molecular attribution remains open.",
+          "summary": "Independent linear refits, detector adjoints, an analytic optical-depth derivative and 18 Luhman 16B gains. Molecular attribution remains open.",
           "artifacts": [
+            {
+              "path": "evidence/adjoint.txt",
+              "sha256": "65cf8c8f899124f8d44f637294a099091d8f8f0e1a7843a2c897e2f014cfcacd"
+            },
             {
               "path": "evidence/luhman16b.csv",
               "sha256": "c76649be150c6d708fdba2e22379b21404eb62847ff6aba44a08e569bd4787d3"
