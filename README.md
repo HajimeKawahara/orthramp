@@ -123,7 +123,31 @@ this new `q`. Omit the residual to study the design alone. With one competitor
 `rho` gives the signed cosine. With several, the full span is removed at once.
 Competitor amplitudes are unrestricted.
 
-## Run the tests and example
+## Predict held-out pixels
+
+Can the surrounding spectrum predict a line? For a fixed linear baseline
+with free coefficients and known Gaussian noise, give each held-out pixel
+a unit offset column. Whiten these columns with the residual and design.
+With `nonnegative=False`, `amplitude` is the observed minus predicted value
+when that pixel alone is omitted. Then `1/q` is its predictive variance and
+`delta_chi2` is its squared standardized error.
+
+To omit the pixels together, let H be their `normal_responses` and solve
+(HᵀH)e = `score`. The prediction error e has covariance (HᵀH)⁻¹.
+The [four-pixel example](https://github.com/HajimeKawahara/orthramp/blob/main/examples/deleted_blocks.py)
+gives a joint χ² of 5.1667. Adding the two individual scores gives 4.6190
+because each individual prediction uses the other pixel. Compare joint
+log densities only for the same pixels and units.
+
+For many blocks, reuse `op = factorize(design, cholesky=lower)` on the
+original, unwhitened inputs. Compute `r = op.apply(residual)` once.
+For each block use `H = op.apply(offsets)` and `score = H.T @ r`.
+
+The retained pixels must still constrain the baseline. Check conditioning
+before solving, even when every individual response is resolved. Choosing
+the block after inspecting the data requires separate calibration.
+
+## Run the tests and examples
 
 From a checkout, run
 
@@ -131,6 +155,7 @@ From a checkout, run
 python -m pip install -e ".[test]"
 python -m pytest -q
 python examples/line_search.py
+python examples/deleted_blocks.py
 ```
 
 ## Compare fixed spectra before observing
