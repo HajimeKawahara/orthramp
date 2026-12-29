@@ -1,3 +1,4 @@
+include examples/conditional_spectra.py
 include examples/deleted_blocks.py
 include examples/line_search.py
 include examples/luhman16b.py

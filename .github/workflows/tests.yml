@@ -27,3 +27,4 @@ jobs:
       - run: python -m pytest -q
       - run: python examples/line_search.py
       - run: python examples/deleted_blocks.py
+      - run: python examples/conditional_spectra.py
