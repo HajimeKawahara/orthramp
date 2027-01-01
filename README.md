@@ -123,6 +123,17 @@ this new `q`. Omit the residual to study the design alone. With one competitor
 `rho` gives the signed cosine. With several, the full span is removed at once.
 Competitor amplitudes are unrestricted.
 
+## Propagate errors into spectral bins
+
+For a linear fit with a fixed design and independent unit-variance errors,
+put each bin's weights in a row of `W`. Set `op = factorize(design, np.ones(len(design)))`
+and compute `H = op.apply(W.T)`. The binned residuals have covariance `H.T @ H`.
+
+After fitting one continuum level in the
+[five-pixel example](https://github.com/HajimeKawahara/orthramp/blob/main/examples/projected_bins.py),
+the two disjoint bin means each have variance 0.3. Their covariance is −0.2,
+so their difference has variance 1.0. Ignoring the covariance would give 0.6.
+
 ## Predict held-out pixels
 
 Can the surrounding spectrum predict a line? For a fixed linear baseline
@@ -155,6 +166,7 @@ From a checkout, run
 python -m pip install -e ".[test]"
 python -m pytest -q
 python examples/line_search.py
+python examples/projected_bins.py
 python examples/deleted_blocks.py
 ```
 
