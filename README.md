@@ -158,6 +158,23 @@ The retained pixels must still constrain the baseline. Check conditioning
 before solving, even when every individual response is resolved. Choosing
 the block after inspecting the data requires separate calibration.
 
+## What did binning hide?
+
+Suppose the bin means are exactly `B @ y` from the same spectrum `y` with
+known Gaussian noise covariance `C`. Use
+`op = factorize(C @ B.T, cholesky=np.linalg.cholesky(C))` for both fixed
+predictions. The squared norm of `op.apply(y - model)` is the part of χ²
+left after accounting for the bin means.
+
+In the [transit depth example](https://github.com/HajimeKawahara/orthramp/blob/main/examples/conditional_spectra.py),
+the bin means favor a flat spectrum over a narrow line. The log likelihood
+ratio for the line is −1.0667 from the bins. The conditional term adds
++3.7333, recovering the full +2.6667 without counting the bins twice.
+
+If you mask pixels before binning, build `B` and `C` on the retained grid.
+Dropping a pixel that already contributed to a reported mean requires a
+separate conditional calculation.
+
 ## Run the tests and examples
 
 From a checkout, run
@@ -168,6 +185,7 @@ python -m pytest -q
 python examples/line_search.py
 python examples/projected_bins.py
 python examples/deleted_blocks.py
+python examples/conditional_spectra.py
 ```
 
 ## Compare fixed spectra before observing
